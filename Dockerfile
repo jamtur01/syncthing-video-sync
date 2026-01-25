@@ -27,10 +27,6 @@ FROM alpine:3.19
 # Install runtime dependencies
 RUN apk add --no-cache ca-certificates tzdata wget su-exec shadow
 
-# Create default user (will be modified by entrypoint if PUID/PGID set)
-RUN addgroup -g 568 apps && \
-    adduser -D -u 568 -G apps apps
-
 # Copy binaries from builder
 COPY --from=builder /curator /usr/local/bin/curator
 COPY --from=builder /curatord /usr/local/bin/curatord
