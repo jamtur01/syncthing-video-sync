@@ -1,0 +1,81 @@
+# Curator Configuration
+# This file configures the curator daemon for syncing priority content
+
+# Jellyfin Configuration
+jellyfin:
+  # Jellyfin server URL
+  url: "http://jellyfin:8096"
+  # API key (get from Jellyfin Dashboard > API Keys)
+  # Can also be set via CURATOR_JELLYFIN_API_KEY environment variable
+  api_key: ""
+  # User ID to curate content for
+  # Can also be set via CURATOR_JELLYFIN_USER_ID environment variable
+  user_id: ""
+  # Or specify username (will be resolved to user ID on startup)
+  username: ""
+
+# Curator Settings
+curator:
+  # Path to the main media library (read-only)
+  library_path: "/data/library"
+  # Path for priority content (Syncthing syncs this)
+  priority_path: "/data/priority"
+  # Curation schedule (cron expression)
+  # Default: every 4 hours
+  schedule: "0 */4 * * *"
+  # Maximum size for priority folder in GB
+  max_size_gb: 100
+  # Use symlinks instead of hardlinks
+  # Set to true if library and priority are on different filesystems
+  use_symlinks: true
+  # Actually copy files (uses more space but most reliable)
+  copy_files: false
+
+  # Content selection rules
+  rules:
+    # Include items you're currently watching
+    include_continue_watching: true
+    # Include next episodes for shows you're watching
+    include_next_up: true
+    # Include items from these Jellyfin collections
+    # Create a "Travel" collection in Jellyfin and add items to it
+    collections:
+      - "Travel"
+    # Include recently added items
+    include_recently_added: true
+    # How many days back for recently added
+    recently_added_days: 7
+    # Maximum recently added items
+    recently_added_limit: 5
+    # Exclude items already fully watched
+    exclude_watched: true
+    # Automatically remove items after they're watched
+    auto_cleanup_watched: true
+
+# Syncthing Integration (optional)
+syncthing:
+  # Syncthing API URL for triggering rescans
+  api_url: "http://syncthing:8384"
+  # Syncthing API key
+  # Can also be set via CURATOR_SYNCTHING_API_KEY environment variable
+  api_key: ""
+  # Folder ID for the priority sync folder
+  folder_id: "priority-media"
+
+# Network Restrictions
+network:
+  # Only sync when on these networks (CIDR notation)
+  # This is for the laptop-side client, but we track it for status
+  allowed_networks:
+    - "192.168.1.0/24"
+  # NAS IP address (for connectivity checks)
+  nas_ip: "192.168.1.100"
+  # How often to check network status
+  check_interval: "1m"
+
+# Logging
+logging:
+  # Log level: debug, info, warn, error
+  level: "info"
+  # Log format: json or console
+  format: "json"

@@ -1,0 +1,39 @@
+# Docker Compose with Traefik integration
+# Use with: docker-compose -f docker-compose.yml -f docker-compose.traefik.yml up -d
+
+services:
+  curator:
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.curator.rule=Host(`curator.${DOMAIN}`)
+      - traefik.http.routers.curator.entrypoints=websecure
+      - traefik.http.routers.curator.tls=true
+      - traefik.http.routers.curator.tls.certresolver=letsEncrypt-production
+      - traefik.http.routers.curator.middlewares=authelia@docker,secure-headers@file
+      - traefik.http.services.curator.loadbalancer.server.port=8080
+      - diun.enable=true
+      - logging=alloy
+    networks:
+      - curator-net
+      - web
+
+  syncthing:
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.syncthing.rule=Host(`syncthing.${DOMAIN}`)
+      - traefik.http.routers.syncthing.entrypoints=websecure
+      - traefik.http.routers.syncthing.tls=true
+      - traefik.http.routers.syncthing.tls.certresolver=letsEncrypt-production
+      - traefik.http.routers.syncthing.middlewares=authelia@docker,secure-headers@file
+      - traefik.http.services.syncthing.loadbalancer.server.port=8384
+      - diun.enable=true
+      - logging=alloy
+    networks:
+      - curator-net
+      - web
+
+networks:
+  web:
+    external: true

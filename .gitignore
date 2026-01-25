@@ -1,0 +1,32 @@
+# Binaries
+bin/
+/curator
+/curatord
+*.exe
+
+# Environment files with secrets
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage.out
+coverage.html
+
+# Build artifacts
+dist/
+*.tar.gz
+
+# Logs
+*.log
+
+# Local development
+tmp/

@@ -1,0 +1,78 @@
+services:
+  # Curator daemon - curates content from Jellyfin to priority folder
+  curator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: curator
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-America/New_York}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+      # Jellyfin configuration (can also use config file)
+      - CURATOR_JELLYFIN_URL=${JELLYFIN_URL:-http://jellyfin:8096}
+      - CURATOR_JELLYFIN_API_KEY=${JELLYFIN_API_KEY}
+      - CURATOR_JELLYFIN_USER_ID=${JELLYFIN_USER_ID}
+      # Syncthing API (for triggering rescans)
+      - CURATOR_SYNCTHING_API_URL=http://syncthing:8384
+      - CURATOR_SYNCTHING_API_KEY=${SYNCTHING_API_KEY}
+    volumes:
+      - ./config/curator.yaml:/etc/curator/curator.yaml:ro
+      - ${LIBRARY_PATH:-/mnt/nas/Media}:/data/library:ro
+      - priority-media:/data/priority
+    ports:
+      - "8080:8080"
+    networks:
+      - curator-net
+    depends_on:
+      - syncthing
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+  # Syncthing - handles sync to laptop
+  syncthing:
+    image: lscr.io/linuxserver/syncthing:latest
+    container_name: syncthing-laptop
+    hostname: homelab-syncthing
+    restart: unless-stopped
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-America/New_York}
+    volumes:
+      - syncthing-config:/config
+      - priority-media:/data/priority
+    ports:
+      # Web UI - only expose locally or behind reverse proxy
+      - "127.0.0.1:8384:8384"
+      # Sync protocol - must be accessible from laptop
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      # Local discovery
+      - "21027:21027/udp"
+    networks:
+      - curator-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8384/rest/noauth/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+
+volumes:
+  syncthing-config:
+    driver: local
+  priority-media:
+    driver: local
+
+networks:
+  curator-net:
+    driver: bridge
