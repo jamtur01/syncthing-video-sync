@@ -326,6 +326,11 @@ func (c *Curator) getExistingFiles() (map[string]bool, error) {
 			return err
 		}
 		if !info.IsDir() {
+			// Skip Syncthing marker files and hidden files
+			name := filepath.Base(path)
+			if name == ".stfolder" || name == ".stignore" || strings.HasPrefix(name, ".st") {
+				return nil
+			}
 			files[path] = true
 		}
 		return nil
