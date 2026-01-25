@@ -152,6 +152,12 @@ func Load(configPath string) (*Config, error) {
 	if priorityPath := os.Getenv("CURATOR_PRIORITY_PATH"); priorityPath != "" {
 		cfg.Curator.PriorityPath = priorityPath
 	}
+	if useSymlinks := os.Getenv("CURATOR_USE_SYMLINKS"); useSymlinks != "" {
+		cfg.Curator.UseSymlinks = useSymlinks == "true" || useSymlinks == "1"
+	}
+	if copyFiles := os.Getenv("CURATOR_COPY_FILES"); copyFiles != "" {
+		cfg.Curator.CopyFiles = copyFiles == "true" || copyFiles == "1"
+	}
 
 	return &cfg, nil
 }
