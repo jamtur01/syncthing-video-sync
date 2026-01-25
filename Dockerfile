@@ -41,7 +41,7 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Create directories
 RUN mkdir -p /etc/curator /data/library /data/priority && \
-    chown -R curator:curator /data
+    chown -R apps:apps /data
 
 # Expose HTTP API port
 EXPOSE 8080
