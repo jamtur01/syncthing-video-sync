@@ -25,9 +25,9 @@ COPY --from=builder /curator /curator
 FROM alpine:3.19
 
 # Install runtime dependencies
-RUN apk add --no-cache ca-certificates tzdata wget
+RUN apk add --no-cache ca-certificates tzdata wget su-exec shadow
 
-# Create non-root user
+# Create default user (will be modified by entrypoint if PUID/PGID set)
 RUN addgroup -g 1000 curator && \
     adduser -D -u 1000 -G curator curator
 
@@ -35,12 +35,13 @@ RUN addgroup -g 1000 curator && \
 COPY --from=builder /curator /usr/local/bin/curator
 COPY --from=builder /curatord /usr/local/bin/curatord
 
+# Copy entrypoint
+COPY docker-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
 # Create directories
 RUN mkdir -p /etc/curator /data/library /data/priority && \
     chown -R curator:curator /data
-
-# Switch to non-root user
-USER curator
 
 # Expose HTTP API port
 EXPOSE 8080
@@ -49,6 +50,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD wget -q --spider http://localhost:8080/health || exit 1
 
-# Default command runs the daemon
-ENTRYPOINT ["/usr/local/bin/curatord"]
-CMD ["--config", "/etc/curator/curator.yaml", "--http", ":8080"]
+# Entrypoint handles PUID/PGID
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["/usr/local/bin/curatord", "--config", "/etc/curator/curator.yaml", "--http", ":8080"]
