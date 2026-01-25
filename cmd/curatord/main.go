@@ -25,6 +25,7 @@ var (
 	cfgFile    string
 	httpAddr   string
 	runOnStart bool
+	verbose    bool
 )
 
 func main() {
@@ -50,6 +51,7 @@ func init() {
 	rootCmd.Flags().StringVarP(&cfgFile, "config", "c", "", "config file (default: ./curator.yaml)")
 	rootCmd.Flags().StringVarP(&httpAddr, "http", "H", ":8080", "HTTP API listen address")
 	rootCmd.Flags().BoolVar(&runOnStart, "run-on-start", true, "run curator immediately on start")
+	rootCmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "enable verbose/debug logging")
 }
 
 type daemon struct {
@@ -83,7 +85,7 @@ func runDaemon(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create Jellyfin client
-	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID)
+	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID, logger)
 
 	// If no user ID, try to get it from username
 	if cfg.Jellyfin.UserID == "" && cfg.Jellyfin.Username != "" {
@@ -297,9 +299,11 @@ func (d *daemon) handleSync(w http.ResponseWriter, r *http.Request) {
 }
 
 func getLogger() *zap.Logger {
-	// Check for LOG_LEVEL environment variable
+	// Check for LOG_LEVEL environment variable or verbose flag
 	level := zapcore.InfoLevel
-	if lvl := os.Getenv("LOG_LEVEL"); lvl != "" {
+	if verbose {
+		level = zapcore.DebugLevel
+	} else if lvl := os.Getenv("LOG_LEVEL"); lvl != "" {
 		switch lvl {
 		case "debug":
 			level = zapcore.DebugLevel
@@ -310,10 +314,10 @@ func getLogger() *zap.Logger {
 		}
 	}
 
-	// Check for LOG_FORMAT environment variable
-	encoding := "json"
-	if fmt := os.Getenv("LOG_FORMAT"); fmt == "console" {
-		encoding = "console"
+	// Check for LOG_FORMAT environment variable (default to console for readability)
+	encoding := "console"
+	if fmt := os.Getenv("LOG_FORMAT"); fmt == "json" {
+		encoding = "json"
 	}
 
 	config := zap.Config{

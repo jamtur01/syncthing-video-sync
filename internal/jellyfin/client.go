@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 // Client handles communication with the Jellyfin API
@@ -16,10 +18,14 @@ type Client struct {
 	apiKey     string
 	userID     string
 	httpClient *http.Client
+	logger     *zap.Logger
 }
 
 // NewClient creates a new Jellyfin API client
-func NewClient(baseURL, apiKey, userID string) *Client {
+func NewClient(baseURL, apiKey, userID string, logger *zap.Logger) *Client {
+	if logger == nil {
+		logger = zap.NewNop()
+	}
 	return &Client{
 		baseURL: strings.TrimSuffix(baseURL, "/"),
 		apiKey:  apiKey,
@@ -27,6 +33,7 @@ func NewClient(baseURL, apiKey, userID string) *Client {
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
+		logger: logger,
 	}
 }
 
@@ -87,6 +94,10 @@ func (c *Client) doRequest(method, endpoint string, params url.Values) ([]byte, 
 		reqURL = fmt.Sprintf("%s?%s", reqURL, params.Encode())
 	}
 
+	c.logger.Debug("jellyfin API request",
+		zap.String("method", method),
+		zap.String("endpoint", endpoint))
+
 	req, err := http.NewRequest(method, reqURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating request: %w", err)
@@ -95,18 +106,39 @@ func (c *Client) doRequest(method, endpoint string, params url.Values) ([]byte, 
 	req.Header.Set("X-Emby-Token", c.apiKey)
 	req.Header.Set("Accept", "application/json")
 
+	start := time.Now()
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
+		c.logger.Error("jellyfin API request failed",
+			zap.String("endpoint", endpoint),
+			zap.Error(err))
 		return nil, fmt.Errorf("executing request: %w", err)
 	}
 	defer resp.Body.Close()
 
+	duration := time.Since(start)
+
 	if resp.StatusCode != http.StatusOK {
 		body, _ := io.ReadAll(resp.Body)
+		c.logger.Error("jellyfin API error",
+			zap.String("endpoint", endpoint),
+			zap.Int("status", resp.StatusCode),
+			zap.String("body", string(body)))
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(body))
 	}
 
-	return io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("reading response: %w", err)
+	}
+
+	c.logger.Debug("jellyfin API response",
+		zap.String("endpoint", endpoint),
+		zap.Int("status", resp.StatusCode),
+		zap.Duration("duration", duration),
+		zap.Int("bytes", len(body)))
+
+	return body, nil
 }
 
 // GetContinueWatching returns items the user is currently watching

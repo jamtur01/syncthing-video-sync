@@ -150,7 +150,7 @@ func runCurator(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create Jellyfin client
-	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID)
+	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID, logger)
 
 	// If no user ID, try to get it from username
 	if cfg.Jellyfin.UserID == "" && cfg.Jellyfin.Username != "" {
@@ -209,7 +209,7 @@ func showStatus(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create Jellyfin client (just for curator initialization)
-	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID)
+	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID, logger)
 	cur := curator.New(&cfg.Curator, jfClient, logger)
 
 	status, err := cur.GetStatus()
@@ -234,7 +234,7 @@ func listItems(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID)
+	jfClient := jellyfin.NewClient(cfg.Jellyfin.URL, cfg.Jellyfin.APIKey, cfg.Jellyfin.UserID, logger)
 	cur := curator.New(&cfg.Curator, jfClient, logger)
 
 	items, err := cur.ListItems()

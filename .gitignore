@@ -4,6 +4,8 @@ bin/
 /curatord
 *.exe
 
+.claude/
+
 # Environment files with secrets
 .env
 

@@ -17,6 +17,10 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /curator ./cmd/curator
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /curatord ./cmd/curatord
 
+# CLI export stage - use with: docker build --target cli --output . .
+FROM scratch AS cli
+COPY --from=builder /curator /curator
+
 # Runtime stage
 FROM alpine:3.19
 
