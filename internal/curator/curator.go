@@ -101,8 +101,10 @@ func (c *Curator) Run() (*SyncStats, error) {
 	// Remove files that are no longer needed
 	for existingPath := range existingFiles {
 		if !desiredFiles[existingPath] {
+			c.logger.Debug("removing unwanted file", zap.String("path", existingPath))
 			if err := c.removeFile(existingPath); err != nil {
 				stats.Errors = append(stats.Errors, fmt.Sprintf("removing %s: %v", existingPath, err))
+				c.logger.Warn("failed to remove file", zap.String("path", existingPath), zap.Error(err))
 			} else {
 				stats.RemovedItems++
 				c.logger.Info("removed file", zap.String("path", existingPath))
@@ -404,6 +406,13 @@ func (c *Curator) copyFile(src, dest string) error {
 
 // removeFile removes a file and cleans up empty parent directories
 func (c *Curator) removeFile(path string) error {
+	// Never delete Syncthing marker files
+	name := filepath.Base(path)
+	if name == ".stfolder" || name == ".stignore" || strings.HasPrefix(name, ".st") {
+		c.logger.Debug("refusing to delete syncthing marker file", zap.String("path", path))
+		return nil
+	}
+
 	if err := os.Remove(path); err != nil {
 		return err
 	}
@@ -411,11 +420,34 @@ func (c *Curator) removeFile(path string) error {
 	// Clean up empty parent directories
 	dir := filepath.Dir(path)
 	for dir != c.cfg.PriorityPath && dir != "/" {
+		// Never remove directories that are Syncthing markers
+		dirName := filepath.Base(dir)
+		if dirName == ".stfolder" || strings.HasPrefix(dirName, ".st") {
+			c.logger.Debug("refusing to delete syncthing marker directory", zap.String("dir", dir))
+			break
+		}
+
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			break
 		}
-		if len(entries) == 0 {
+
+		// Check if directory only contains syncthing marker files
+		hasNonMarkerFiles := false
+		for _, entry := range entries {
+			entryName := entry.Name()
+			if entryName != ".stfolder" && entryName != ".stignore" && !strings.HasPrefix(entryName, ".st") {
+				hasNonMarkerFiles = true
+				break
+			}
+		}
+
+		if len(entries) == 0 || !hasNonMarkerFiles {
+			if len(entries) > 0 {
+				// Directory only has syncthing markers, don't delete
+				c.logger.Debug("preserving directory with syncthing markers", zap.String("dir", dir))
+				break
+			}
 			os.Remove(dir)
 			dir = filepath.Dir(dir)
 		} else {
