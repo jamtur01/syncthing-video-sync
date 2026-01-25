@@ -128,8 +128,23 @@ func Load(configPath string) (*Config, error) {
 	if apiKey := os.Getenv("CURATOR_JELLYFIN_API_KEY"); apiKey != "" {
 		cfg.Jellyfin.APIKey = apiKey
 	}
+	if url := os.Getenv("CURATOR_JELLYFIN_URL"); url != "" {
+		cfg.Jellyfin.URL = url
+	}
+	if userID := os.Getenv("CURATOR_JELLYFIN_USER_ID"); userID != "" {
+		cfg.Jellyfin.UserID = userID
+	}
+	if username := os.Getenv("CURATOR_JELLYFIN_USERNAME"); username != "" {
+		cfg.Jellyfin.Username = username
+	}
 	if apiKey := os.Getenv("CURATOR_SYNCTHING_API_KEY"); apiKey != "" {
 		cfg.Syncthing.APIKey = apiKey
+	}
+	if apiURL := os.Getenv("CURATOR_SYNCTHING_API_URL"); apiURL != "" {
+		cfg.Syncthing.APIURL = apiURL
+	}
+	if folderID := os.Getenv("CURATOR_SYNCTHING_FOLDER_ID"); folderID != "" {
+		cfg.Syncthing.FolderID = folderID
 	}
 
 	return &cfg, nil
@@ -177,6 +192,9 @@ func (c *Config) Validate() error {
 	}
 	if c.Jellyfin.APIKey == "" {
 		return fmt.Errorf("jellyfin.api_key is required")
+	}
+	if c.Jellyfin.UserID == "" && c.Jellyfin.Username == "" {
+		return fmt.Errorf("jellyfin.user_id or jellyfin.username is required")
 	}
 	if c.Curator.LibraryPath == "" {
 		return fmt.Errorf("curator.library_path is required")

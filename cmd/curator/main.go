@@ -154,9 +154,10 @@ func runCurator(cmd *cobra.Command, args []string) error {
 
 	// If no user ID, try to get it from username
 	if cfg.Jellyfin.UserID == "" && cfg.Jellyfin.Username != "" {
+		logger.Debug("resolving jellyfin user ID from username", zap.String("username", cfg.Jellyfin.Username))
 		userID, err := jfClient.GetUserIDByName(cfg.Jellyfin.Username)
 		if err != nil {
-			return fmt.Errorf("getting user ID: %w", err)
+			return fmt.Errorf("getting user ID for username %q: %w", cfg.Jellyfin.Username, err)
 		}
 		jfClient.SetUserID(userID)
 		logger.Info("resolved user ID", zap.String("username", cfg.Jellyfin.Username), zap.String("user_id", userID))
