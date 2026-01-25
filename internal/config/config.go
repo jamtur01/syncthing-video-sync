@@ -146,6 +146,12 @@ func Load(configPath string) (*Config, error) {
 	if folderID := os.Getenv("CURATOR_SYNCTHING_FOLDER_ID"); folderID != "" {
 		cfg.Syncthing.FolderID = folderID
 	}
+	if libraryPath := os.Getenv("CURATOR_LIBRARY_PATH"); libraryPath != "" {
+		cfg.Curator.LibraryPath = libraryPath
+	}
+	if priorityPath := os.Getenv("CURATOR_PRIORITY_PATH"); priorityPath != "" {
+		cfg.Curator.PriorityPath = priorityPath
+	}
 
 	return &cfg, nil
 }

@@ -53,7 +53,9 @@ func (c *Curator) Run() (*SyncStats, error) {
 
 	stats := &SyncStats{}
 
-	c.logger.Info("starting curation run")
+	c.logger.Info("starting curation run",
+		zap.String("library_path", c.cfg.LibraryPath),
+		zap.String("priority_path", c.cfg.PriorityPath))
 
 	// Gather all curated items
 	items, err := c.gatherItems()
@@ -125,6 +127,10 @@ func (c *Curator) Run() (*SyncStats, error) {
 		if err := c.linkOrCopyFile(srcPath, destPath); err != nil {
 			stats.Errors = append(stats.Errors, fmt.Sprintf("adding %s: %v", srcPath, err))
 			stats.SkippedItems++
+			c.logger.Warn("failed to link/copy file",
+				zap.String("source", srcPath),
+				zap.String("dest", destPath),
+				zap.Error(err))
 		} else {
 			stats.NewItems++
 			c.logger.Info("added file",
@@ -302,7 +308,13 @@ func (c *Curator) getDestPath(srcPath string) string {
 	// e.g., /data/library/movies/Movie.mkv -> /data/priority/movies/Movie.mkv
 	relPath := strings.TrimPrefix(srcPath, c.cfg.LibraryPath)
 	relPath = strings.TrimPrefix(relPath, "/")
-	return filepath.Join(c.cfg.PriorityPath, relPath)
+	destPath := filepath.Join(c.cfg.PriorityPath, relPath)
+	c.logger.Debug("path mapping",
+		zap.String("source", srcPath),
+		zap.String("library_path", c.cfg.LibraryPath),
+		zap.String("rel_path", relPath),
+		zap.String("dest", destPath))
+	return destPath
 }
 
 // getExistingFiles returns a map of all files in the priority folder
